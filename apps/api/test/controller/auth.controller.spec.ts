@@ -1,11 +1,16 @@
 
+import { UnauthorizedException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { AuthController } from '../../src/auth/auth.controller.js';
 import { AuthService } from '../../src/auth/auth.service.js';
 import { RegisterDto } from '../../src/auth/dto/register.dto.js';
+import { LoginDto } from '../../src/auth/dto/login.dto.js';
 
 describe('AuthController', () => {
   const register = vi.fn();
+  const login = vi.fn();
+
   let controller: AuthController;
 
   beforeEach(() => {
@@ -13,8 +18,11 @@ describe('AuthController', () => {
 
     controller = new AuthController({
       register,
+      login,
     } as unknown as AuthService);
   });
+
+  // Registration tests
 
   it('should delegate registration to AuthService', async () => {
     const dto: RegisterDto = {
@@ -53,5 +61,51 @@ describe('AuthController', () => {
         firstName: 'John',
       }),
     ).rejects.toThrow('Registration failed');
+  });
+
+  // Login tests
+
+  it('should delegate login to AuthService', async () => {
+    const dto: LoginDto = {
+      email: 'john@example.com',
+      password: 'StrongPassword@123',
+    };
+
+    const expectedResponse = {
+      success: true,
+      message: 'Credentials verified successfully',
+      data: {
+        id: 'user-123',
+        email: 'john@example.com',
+        firstName: 'John',
+        lastName: 'Doe',
+        isActive: true,
+        createdAt: new Date(),
+      },
+    };
+
+    login.mockResolvedValue(expectedResponse);
+
+    const result = await controller.login(dto);
+
+    expect(login).toHaveBeenCalledWith(dto);
+    expect(result).toEqual(expectedResponse);
+  });
+
+  it('should propagate invalid login credentials', async () => {
+    const error = new UnauthorizedException(
+      'Invalid email or password',
+    );
+
+    login.mockRejectedValue(error);
+
+    await expect(
+      controller.login({
+        email: 'john@example.com',
+        password: 'WrongPassword@123',
+      }),
+    ).rejects.toThrow(UnauthorizedException);
+
+    expect(login).toHaveBeenCalled();
   });
 });
