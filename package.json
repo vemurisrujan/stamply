@@ -1,0 +1,21 @@
+{
+  "name": "stamply",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant Digital Loyalty and Stamp Card SaaS",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@stamply/web",
+    "dev:api": "npm run start:dev --workspace=@stamply/api",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
+  }
+}
