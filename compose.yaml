@@ -1,0 +1,4 @@
+name: stamply
+
+include:
+  - path: infrastructure/docker/docker-compose.yml

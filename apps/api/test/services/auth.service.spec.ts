@@ -6,7 +6,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../../src/auth/auth.service.js';
-import { PasswordService } from '../../src/auth/password.service.js';
+import { PasswordService } from '../../src/auth/services/password.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 
 describe('AuthService', () => {

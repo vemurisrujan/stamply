@@ -108,4 +108,46 @@ describe('AuthController', () => {
 
     expect(login).toHaveBeenCalled();
   });
+
+  // Authenticated user context tests
+
+  it('should return the authenticated user context', () => {
+    const request = {
+      user: {
+        sub: 'user-123',
+        membershipId: 'membership-123',
+        tenantId: 'tenant-123',
+        role: 'OWNER' as const,
+      },
+    };
+
+    const result = controller.getMe(request as any);
+
+    expect(result).toEqual({
+      success: true,
+      message: 'Authenticated user context retrieved successfully',
+      data: {
+        userId: 'user-123',
+        membershipId: 'membership-123',
+        tenantId: 'tenant-123',
+        role: 'OWNER',
+      },
+    });
+  });
+
+  it('should return the correct role for a staff member', () => {
+    const request = {
+      user: {
+        sub: 'user-456',
+        membershipId: 'membership-456',
+        tenantId: 'tenant-456',
+        role: 'STAFF' as const,
+      },
+    };
+
+    const result = controller.getMe(request as any);
+
+    expect(result.data.role).toBe('STAFF');
+    expect(result.data.userId).toBe('user-456');
+  });
 });

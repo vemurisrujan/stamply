@@ -2,7 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { ConflictException, Injectable, UnauthorizedException, } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { PasswordService } from './password.service.js';
+import { PasswordService } from './services/password.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 
