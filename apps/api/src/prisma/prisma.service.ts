@@ -1,12 +1,6 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
-import dotenv from 'dotenv';
-import path from 'node:path';
-
-dotenv.config({
-  path: path.resolve(import.meta.dirname, '../../../../.env'),
-});
 
 @Injectable()
 export class PrismaService

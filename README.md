@@ -32,6 +32,7 @@ This repository uses npm workspaces and contains:
    Example values:
 
    ```dotenv
+   PORT=3001
    POSTGRES_DB=stamply
    POSTGRES_USER=stamply
    POSTGRES_PASSWORD=stamply
@@ -109,6 +110,8 @@ infrastructure/
   docker/
     docker-compose.yml
 ```
+
+API implementation conventions, feature boundaries, and clean-architecture guidance are documented in [API Architecture](./docs/api-architecture.md).
 
 ## Database
 
