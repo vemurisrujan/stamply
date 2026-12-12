@@ -1,114 +1,13 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-}
-
-enum MembershipRole {
-  OWNER
-  ADMIN
-  MANAGER
-  STAFF
-}
-
-enum MembershipStatus {
-  INVITED
-  ACTIVE
-  SUSPENDED
-}
-
-model User {
-  id           String       @id @default(uuid()) @db.Uuid
-  email        String       @unique @db.VarChar(255)
-  passwordHash String       @db.VarChar(255)
-  firstName    String       @db.VarChar(100)
-  lastName     String?      @db.VarChar(100)
-  isActive     Boolean      @default(true)
-
-  memberships  Membership[]
-
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-
-  @@index([isActive])
-}
-
-model Tenant {
-  id          String       @id @default(uuid()) @db.Uuid
-  name        String       @db.VarChar(150)
-  slug        String       @unique @db.VarChar(100)
-  isActive    Boolean      @default(true)
-
-  membership  Membership[]
-  business    Business?
-
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-
-  @@index([isActive])
-}
-
-model Membership {
-  id        String           @id @default(uuid()) @db.Uuid
-  userId    String           @db.Uuid
-  tenantId  String           @db.Uuid
-  role      MembershipRole   @default(STAFF)
-  status    MembershipStatus @default(INVITED)
-
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
-
-  @@unique([userId, tenantId])
-  @@index([tenantId, status])
-  @@index([userId, status])
-}
-
-model Business {
-  id          String    @id @default(uuid()) @db.Uuid
-  tenantId    String    @unique @db.Uuid
-  name        String    @db.VarChar(150)
-  description String?   @db.Text
-  phone       String?   @db.VarChar(20)
-  email       String?   @db.VarChar(255)
-  website     String?   @db.VarChar(255)
-
-  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  branches    Branch[]
-
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-
-  @@unique([id, tenantId])
-}
-
-model Branch {
-  id          String    @id @default(uuid()) @db.Uuid
-  businessId  String    @db.Uuid
-  tenantId    String    @db.Uuid
-  name        String    @db.VarChar(150)
-  code        String    @db.VarChar(50)
-  phone       String?   @db.VarChar(20)
-  address     String?   @db.Text
-  city        String?   @db.VarChar(100)
-  state       String?   @db.VarChar(100)
-  postalCode  String?   @db.VarChar(20)
-  countryCode String    @default("IN") @db.Char(2)
-  isActive    Boolean   @default(true)
-
-  business    Business  @relation(fields: [businessId, tenantId], references: [id, tenantId], onDelete: Restrict)
-
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-
-  @@unique([businessId, code])
-  @@index([tenantId, isActive])
-  @@index([businessId, isActive])
-  @@index([city, state])
 }
