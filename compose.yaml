@@ -1,3 +1,4 @@
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -17,8 +18,11 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
-  
+
   api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
     image: stamply-api:latest
     container_name: stamply-api
     restart: unless-stopped
@@ -31,8 +35,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-  
+
   web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
     image: stamply-web:latest
     container_name: stamply-web
     restart: unless-stopped
@@ -45,7 +52,6 @@ services:
     depends_on:
       api:
         condition: service_started
-
 
 volumes:
   postgres_data:
