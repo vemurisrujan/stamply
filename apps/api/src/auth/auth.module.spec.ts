@@ -118,4 +118,39 @@ describe('AuthModule', () => {
 
     expect(accessTokenService).toBeInstanceOf(JwtAccessTokenService);
   });
+
+  it('should reject a token signed with an incorrect secret', async () => {
+    const jwtService = module.get<JwtService>(JwtService);
+
+    const token = await jwtService.signAsync(
+      { sub: 'test-user-id' },
+      { secret: 'b'.repeat(64) },
+    );
+
+    await expect(jwtService.verifyAsync(token)).rejects.toThrow();
+  });
+
+  it('should reject a token with an incorrect issuer', async () => {
+    const jwtService = module.get<JwtService>(JwtService);
+
+    const token = await jwtService.signAsync(
+      { sub: 'test-user-id' },
+      { issuer: 'incorrect-issuer' },
+    );
+
+    await expect(jwtService.verifyAsync(token)).rejects.toThrow(
+      'jwt issuer invalid',
+    );
+  });
+
+  it('should reject a token signed with an unsupported algorithm', async () => {
+    const jwtService = module.get<JwtService>(JwtService);
+
+    const token = await jwtService.signAsync(
+      { sub: 'test-user-id' },
+      { algorithm: 'HS384' },
+    );
+
+    await expect(jwtService.verifyAsync(token)).rejects.toThrow();
+  });
 });

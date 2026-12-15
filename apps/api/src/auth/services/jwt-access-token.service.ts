@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'node:crypto';
+import { AccessTokenClaims } from '../interfaces/access-token-claims.interface';
 
 @Injectable()
 export class JwtAccessTokenService {
@@ -18,5 +23,42 @@ export class JwtAccessTokenService {
       sub: userId,
       jti: randomUUID(),
     });
+  }
+
+  async verifyAccessToken(token: string): Promise<AccessTokenClaims> {
+    try {
+      const payload =
+        await this.jwtService.verifyAsync<AccessTokenClaims>(token);
+
+      const validAudience =
+        typeof payload?.aud === 'string'
+          ? payload.aud.length > 0
+          : Array.isArray(payload?.aud) &&
+            payload.aud.length > 0 &&
+            payload.aud.every(
+              (value) => typeof value === 'string' && value.length > 0,
+            );
+
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        typeof payload.sub !== 'string' ||
+        !this.uuidRegex.test(payload.sub) ||
+        typeof payload.jti !== 'string' ||
+        !this.uuidRegex.test(payload.jti) ||
+        !Number.isInteger(payload.iat) ||
+        !Number.isInteger(payload.exp) ||
+        payload.exp <= payload.iat ||
+        typeof payload.iss !== 'string' ||
+        payload.iss.length === 0 ||
+        !validAudience
+      ) {
+        throw new UnauthorizedException('Invalid access token claims');
+      }
+
+      return payload;
+    } catch {
+      throw new UnauthorizedException('Invalid or expired access token');
+    }
   }
 }
