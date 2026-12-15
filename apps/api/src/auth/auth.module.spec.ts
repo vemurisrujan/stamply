@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthModule } from './auth.module';
 import { PasswordService } from './services/password.service';
 import { JwtService } from '@nestjs/jwt';
+import { JwtAccessTokenService } from './services/jwt-access-token.service';
 
 describe('AuthModule', () => {
   let module: TestingModule;
@@ -108,5 +109,13 @@ describe('AuthModule', () => {
         'jwt audience invalid',
       );
     });
+  });
+
+  it('should provide JwtAccessTokenService', () => {
+    const accessTokenService = module.get<JwtAccessTokenService>(
+      JwtAccessTokenService,
+    );
+
+    expect(accessTokenService).toBeInstanceOf(JwtAccessTokenService);
   });
 });
