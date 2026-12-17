@@ -2,17 +2,27 @@ jest.mock('../../prisma/prisma.service', () => ({
   PrismaService: class MockPrismaService {},
 }));
 
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PasswordService } from './password.service';
 import { AuthService } from './auth.service';
+import { JwtAccessTokenService } from './jwt-access-token.service';
+import { LoginDto } from '../dto/login.dto';
 
 describe('AuthService', () => {
   let service: AuthService;
 
   const mockUserId = '550e8400-e29b-41d4-a716-446655440000';
   const mockTenantId = '550e8400-e29b-41d4-a716-446655440001';
+
+  const mockJwtAccessTokenService = {
+    issueAccessToken: jest.fn(),
+  };
 
   const mockProfile = {
     id: mockUserId,
@@ -62,6 +72,7 @@ describe('AuthService', () => {
 
   const mockPasswordService = {
     hashPassword: jest.fn(),
+    verifyPassword: jest.fn(),
   };
 
   const createUniqueConstraintError = (index: string) => ({
@@ -79,6 +90,12 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+
+    mockPasswordService.verifyPassword.mockResolvedValue(true);
+
+    mockJwtAccessTokenService.issueAccessToken.mockResolvedValue(
+      'mock-access-token',
+    );
 
     mockPasswordService.hashPassword.mockResolvedValue('hashed-password');
 
@@ -101,6 +118,10 @@ describe('AuthService', () => {
         {
           provide: PasswordService,
           useValue: mockPasswordService,
+        },
+        {
+          provide: JwtAccessTokenService,
+          useValue: mockJwtAccessTokenService,
         },
       ],
     }).compile();
@@ -253,6 +274,112 @@ describe('AuthService', () => {
       );
 
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('login', () => {
+    const mockLoginDto: LoginDto = {
+      email: '  TEST@example.com  ',
+      password: 'StrongPassword123!',
+    };
+
+    const mockUserWithPassword = {
+      ...mockProfile,
+      passwordHash: 'stored-password-hash',
+    };
+
+    beforeEach(() => {
+      mockPrismaService.user.findUnique.mockResolvedValue(
+        mockUserWithPassword,
+      );
+    });
+
+    it('should authenticate a user and return an access token', async () => {
+      const result = await service.login(mockLoginDto);
+
+      expect(result).toEqual({
+        user: mockProfile,
+        accessToken: 'mock-access-token',
+      });
+    });
+
+    it('should normalize the email before querying the database', async () => {
+      await service.login(mockLoginDto);
+
+      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
+        where: {
+          email: 'test@example.com',
+        },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          passwordHash: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    });
+
+    it('should verify the supplied password against the stored hash', async () => {
+      await service.login(mockLoginDto);
+
+      expect(mockPasswordService.verifyPassword).toHaveBeenCalledWith(
+        mockLoginDto.password,
+        'stored-password-hash',
+      );
+    });
+
+    it('should issue an access token after successful verification', async () => {
+      await service.login(mockLoginDto);
+
+      expect(
+        mockJwtAccessTokenService.issueAccessToken,
+      ).toHaveBeenCalledWith(mockUserId);
+    });
+
+    it('should reject an unknown email', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.login(mockLoginDto)).rejects.toThrow(
+        UnauthorizedException,
+      );
+
+      expect(mockPasswordService.verifyPassword).not.toHaveBeenCalled();
+      expect(
+        mockJwtAccessTokenService.issueAccessToken,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should reject an incorrect password', async () => {
+      mockPasswordService.verifyPassword.mockResolvedValue(false);
+
+      await expect(service.login(mockLoginDto)).rejects.toThrow(
+        UnauthorizedException,
+      );
+
+      expect(
+        mockJwtAccessTokenService.issueAccessToken,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should reject accounts without a password hash', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValue({
+        ...mockProfile,
+        passwordHash: null,
+      });
+
+      await expect(service.login(mockLoginDto)).rejects.toThrow(
+        UnauthorizedException,
+      );
+
+      expect(mockPasswordService.verifyPassword).not.toHaveBeenCalled();
+    });
+
+    it('should never return the password hash', async () => {
+      const result = await service.login(mockLoginDto);
+
+      expect(result.user).not.toHaveProperty('passwordHash');
     });
   });
 });

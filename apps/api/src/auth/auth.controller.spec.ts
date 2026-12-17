@@ -1,5 +1,5 @@
 jest.mock('../prisma/prisma.service', () => ({
-  PrismaService: class MockPrismaService {},
+  PrismaService: class MockPrismaService { },
 }));
 
 import { Test, TestingModule } from '@nestjs/testing';
@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './services/auth.service';
 import type { AccessTokenClaims } from './interfaces/access-token-claims.interface';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { LoginDto } from './dto/login.dto';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -14,6 +15,7 @@ describe('AuthController', () => {
   const mockAuthService = {
     getCurrentUser: jest.fn(),
     register: jest.fn(),
+    login: jest.fn(),
   };
 
   const mockUser: AccessTokenClaims = {
@@ -52,6 +54,16 @@ describe('AuthController', () => {
       role: 'OWNER',
       status: 'ACTIVE',
     },
+  };
+
+  const mockLoginDto: LoginDto = {
+    email: 'test@example.com',
+    password: 'SecurePassword123!',
+  };
+
+  const mockLoginResult = {
+    user: mockProfile,
+    accessToken: 'mock-access-token',
   };
 
   beforeEach(async () => {
@@ -109,6 +121,34 @@ describe('AuthController', () => {
 
       await expect(controller.register(mockRegisterDto)).resolves.toEqual(
         mockRegistrationResult,
+      );
+    });
+  });
+
+  describe('login', () => {
+    it('should call AuthService with the login DTO', async () => {
+      mockAuthService.login.mockResolvedValue(mockLoginResult);
+
+      await controller.login(mockLoginDto);
+
+      expect(mockAuthService.login).toHaveBeenCalledWith(mockLoginDto);
+    });
+
+    it('should return the authentication result', async () => {
+      mockAuthService.login.mockResolvedValue(mockLoginResult);
+
+      await expect(controller.login(mockLoginDto)).resolves.toEqual(
+        mockLoginResult,
+      );
+    });
+
+    it('should propagate authentication errors', async () => {
+      mockAuthService.login.mockRejectedValue(
+        new Error('Authentication failed'),
+      );
+
+      await expect(controller.login(mockLoginDto)).rejects.toThrow(
+        'Authentication failed',
       );
     });
   });

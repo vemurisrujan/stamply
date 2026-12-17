@@ -3,17 +3,21 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PasswordService } from './password.service';
 import { RegisterDto } from '../dto/register.dto';
 import { generateBusinessSlug } from '../utils/generate-business-slug';
+import { JwtAccessTokenService } from './jwt-access-token.service';
+import { LoginDto } from '../dto/login.dto';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
+    private readonly jwtAccessTokenService: JwtAccessTokenService,
   ) { }
 
   async getCurrentUser(userId: string) {
@@ -35,6 +39,47 @@ export class AuthService {
     }
 
     return user;
+  }
+
+  async login(loginDto: LoginDto) {
+    const email = loginDto.email.trim().toLowerCase();
+
+    const user = await this.prisma.user.findUnique({
+      where: {
+        email,
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        passwordHash: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!user || !user.passwordHash) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    const isPasswordValid = await this.passwordService.verifyPassword(
+      loginDto.password,
+      user.passwordHash,
+    );
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    const accessToken =
+      await this.jwtAccessTokenService.issueAccessToken(user.id);
+
+    const { passwordHash: _, ...safeUser } = user;
+
+    return {
+      user: safeUser,
+      accessToken,
+    };
   }
 
   async register(registerDto: RegisterDto) {
