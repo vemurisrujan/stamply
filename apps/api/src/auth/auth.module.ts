@@ -4,9 +4,13 @@ import { JwtModule } from '@nestjs/jwt';
 import { PasswordService } from './services/password.service';
 import { JwtAccessTokenService } from './services/jwt-access-token.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { PrismaModule } from '../prisma/prisma.module';
+import { AuthService } from './services/auth.service';
+import { AuthController } from './auth.controller';
 
 @Module({
   imports: [
+    PrismaModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
@@ -25,7 +29,13 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
       }),
     }),
   ],
-  providers: [PasswordService, JwtAccessTokenService, JwtAuthGuard],
+  controllers: [AuthController],
+  providers: [
+    PasswordService,
+    JwtAccessTokenService,
+    JwtAuthGuard,
+    AuthService,
+  ],
   exports: [PasswordService, JwtModule, JwtAccessTokenService, JwtAuthGuard],
 })
 export class AuthModule {}

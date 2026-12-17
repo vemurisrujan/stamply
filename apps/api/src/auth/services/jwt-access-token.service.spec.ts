@@ -1,3 +1,7 @@
+jest.mock('../../prisma/prisma.service', () => ({
+  PrismaService: class MockPrismaService {},
+}));
+
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';

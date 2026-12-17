@@ -1,3 +1,7 @@
+jest.mock('../prisma/prisma.service', () => ({
+  PrismaService: class MockPrismaService {},
+}));
+
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthModule } from './auth.module';

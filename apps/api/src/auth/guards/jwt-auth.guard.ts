@@ -4,13 +4,8 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Request } from 'express';
 import { JwtAccessTokenService } from '../services/jwt-access-token.service';
-import { AccessTokenClaims } from '../interfaces/access-token-claims.interface';
-
-export interface AuthenticatedRequest extends Request {
-  user: AccessTokenClaims;
-}
+import { AuthenticatedRequest } from '../interfaces/authenticated-request.interface';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
